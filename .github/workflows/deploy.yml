@@ -1,0 +1,61 @@
+# Puts the landing page live on Cloudflare Pages every time something is pushed to main.
+# Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# (GitHub → Hoopsapps → Settings → Secrets and variables → Actions) – the same values as in wave-desk.
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT: hoopsapps
+  ZONE: hoopsapps.com
+  DOMAINS: "hoopsapps.com www.hoopsapps.com"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the Cloudflare secrets are set
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions, then re-run this workflow."; exit 1; fi
+      - name: Collect the site files
+        run: mkdir site && cp index.html favicon.svg robots.txt site/
+      - name: Install Wrangler
+        run: npm install --no-save wrangler@4
+      - name: Create the Pages project (first run only)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
+          if [ "$code" = "200" ]; then echo "Project $PROJECT already exists."; else
+            npx wrangler pages project create "$PROJECT" --production-branch main; fi
+      - name: Deploy
+        run: npx wrangler pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+      - name: Connect hoopsapps.com and www.hoopsapps.com
+        run: |
+          api() { curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          A="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT"
+          sub=$(api "$A" | jq -r '.result.subdomain'); echo "Pages address: https://$sub"
+          zone=$(api "https://api.cloudflare.com/client/v4/zones?name=$ZONE" | jq -r '.result[0].id // empty')
+          for d in $DOMAINS; do
+            if api "$A/domains" | jq -e --arg d "$d" '.result[]? | select(.name==$d)' >/dev/null; then echo "$d already attached."
+            else api -X POST "$A/domains" -d "{\"name\":\"$d\"}" | jq -c '{success, errors}'; fi
+            if [ -z "$zone" ]; then echo "::warning::Couldn't read the $ZONE zone. Add a CNAME $d → $sub in DNS."; continue; fi
+            if [ "$(api "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?name=$d" | jq '.result | length')" = "0" ]; then
+              api -X POST "https://api.cloudflare.com/client/v4/zones/$zone/dns_records" \
+                -d "{\"type\":\"CNAME\",\"name\":\"$d\",\"content\":\"$sub\",\"proxied\":true,\"comment\":\"hoopsapps Pages project\"}" | jq -c '{success, errors}'
+            else echo "DNS record for $d already exists – left as it is."; fi
+          done
