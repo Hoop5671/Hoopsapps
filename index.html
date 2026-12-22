@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoops Apps</title>
+<meta name="description" content="Apps built and run by Tony Hooper.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --paper:#f4f6f5; --card:#fff; --ink:#14201f; --muted:#5b6b69; --line:#dde4e2; --accent:#0d6b73; --accent-soft:#e1efef; }
+  @media (prefers-color-scheme: dark) { :root { --paper:#0f1615; --card:#16201f; --ink:#e7eeec; --muted:#9aaba8; --line:#26332f; --accent:#56b6bc; --accent-soft:#183539; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:64px 24px 48px; }
+  h1 { font-size:2.1rem; letter-spacing:-.01em; margin:0 0 6px; }
+  .lede { color:var(--muted); margin:0 0 36px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
+  a.app { display:block; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; color:inherit; text-decoration:none; transition:border-color .15s, background .15s; }
+  a.app:hover, a.app:focus-visible { border-color:var(--accent); background:var(--accent-soft); outline:none; }
+  .app b { display:block; font-size:1.08rem; margin-bottom:4px; }
+  .app span { color:var(--muted); font-size:.92rem; }
+  .app small { display:block; margin-top:14px; color:var(--accent); font-weight:600; }
+  footer { color:var(--muted); font-size:.85rem; margin-top:56px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hoops Apps</h1>
+  <p class="lede">Tools built for the committees and teams I work with. Each app has its own sign-in.</p>
+  <div class="grid">
+    <!-- One tile per app. Copy a block to add the next app. -->
+    <a class="app" href="https://waves.hoopsapps.com">
+      <b>Wave Residences Portal</b>
+      <span>Committee and Building Manager desk for Wave Residences (The Lanes), West End.</span>
+      <small>waves.hoopsapps.com →</small>
+    </a>
+  </div>
+  <footer>© Tony Hooper</footer>
+</main>
+</body>
+</html>
